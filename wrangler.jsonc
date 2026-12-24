@@ -1,0 +1,9 @@
+{
+  "name": "cloudflare-starter",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-24",
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cloudflare-starter-db", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

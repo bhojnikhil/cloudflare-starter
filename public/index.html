@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My app</title>
+<h1>My app</h1>
+<p id="out">Loading…</p>
+<script>
+  fetch('/api/health').then((r) => r.json())
+    .then((d) => { document.getElementById('out').textContent = 'Database ok, items: ' + d.items; });
+</script>
