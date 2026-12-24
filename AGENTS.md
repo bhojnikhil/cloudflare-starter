@@ -32,6 +32,9 @@ work, because the session only reaches repositories connected to it. Instead:
    `api.cloudflare.com`) and that `api.cloudflare.com` is reachable (in Claude
    Code: `update_environment`).
 4. From an empty folder, run the tool with `--repo owner/name --yes`.
+   If the session adds the saved token to requests itself, set
+   `CLOUDFLARE_API_TOKEN` to a placeholder for that command, and don't use
+   `--auto-deploy`: it would save the placeholder to GitHub.
 
 If Cloudflare can't be reached, point the person to the button in the README.
 
