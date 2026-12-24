@@ -17,8 +17,9 @@ for them, and don't push branches or open pull requests to it. Instead:
 
    Add `--auto-deploy` only if `CLOUDFLARE_API_TOKEN` is already set in the
    environment. `--help` lists every option.
-4. If it asks for a sign-in, have the person run `npx wrangler login` or
-   `gh auth login` themselves. Never ask them to paste a token into the chat.
+4. If a sign-in is needed, the tool prints a link and waits for the person to
+   approve it. Run it in the background, read its output, and give them the
+   link and code straight away. Never ask for a token or API key in the chat.
 5. Work only in the new app's folder and repository from then on, and tell them
    the app is public until they turn on Cloudflare Access.
 
@@ -28,13 +29,11 @@ work, because the session only reaches repositories connected to it. Instead:
 1. Create the app's repository (in Claude Code: `offer_new_repository`, or have
    the person use https://github.com/new), left empty.
 2. Connect it to the session with push access (in Claude Code: `add_repo`).
-3. Check `CLOUDFLARE_API_TOKEN` is set (in Claude Code: `request_credential` for
-   `api.cloudflare.com`) and that `api.cloudflare.com` is reachable (in Claude
-   Code: `update_environment`).
+3. Make sure `api.cloudflare.com` and `dash.cloudflare.com` are reachable (in
+   Claude Code: `update_environment` asks the person to allow them).
 4. From an empty folder, run the tool with `--repo owner/name --yes`.
-   If the session adds the saved token to requests itself, set
-   `CLOUDFLARE_API_TOKEN` to a placeholder for that command, and don't use
-   `--auto-deploy`: it would save the placeholder to GitHub.
+
+Use the app's prompts and forms for each of these. Don't ask for an API key.
 
 If Cloudflare can't be reached, point the person to the button in the README.
 

@@ -32,6 +32,7 @@ Options
   --auto-deploy      deploy on every push; needs a Cloudflare API token
   --no-auto-deploy   don't set that up
   --account <id>     Cloudflare account ID, if you have more than one
+  --device           sign in to Cloudflare with a link you can open on any device
   --local            only write the files into a folder; touch no accounts
   --yes              don't ask questions; use defaults
   --help             show this
@@ -58,6 +59,7 @@ const has = (cmd) => run(cmd, ['--version'], { capture: true, check: false }).ok
 
 let rl;
 let interactive = false;
+let device = false; // sign in with a link instead of opening a browser here
 async function ask(question, fallback) {
   if (!interactive) return fallback;
   rl ??= createInterface({ input: process.stdin, output: process.stdout });
@@ -82,7 +84,6 @@ const GH_CREDENTIALS = ['-c', 'credential.https://github.com.helper=!gh auth git
 function githubUser(wantWorkflow) {
   let who = gh(['api', '-i', 'user'], { check: false });
   if (!who.ok) {
-    if (!interactive) stop(`Not signed in to GitHub. Run "gh auth login -s workflow", then run this again.\n${who.stderr.trim()}`);
     step('Signing in to GitHub');
     closePrompt();
     run('gh', ['auth', 'login', '--hostname', 'github.com', '--git-protocol', 'https', '--web', '-s', 'workflow']);
@@ -106,7 +107,7 @@ function findRepo(slug) {
 1. Create ${slug} on GitHub if it doesn't exist: https://github.com/new
 2. Connect that repository to this session (in Claude Code: the add_repo tool, with push access).
 3. Run: ${RUN} --repo ${slug} --yes
-Step 3 also needs CLOUDFLARE_API_TOKEN set and network access to api.cloudflare.com.`);
+Step 3 prints a Cloudflare sign-in link. It needs network access to api.cloudflare.com and dash.cloudflare.com.`);
   }
   if (/404/.test(r.stderr + r.stdout)) return null;
   return stop(`Couldn't look up ${slug} on GitHub.\n${r.stderr.trim()}`);
@@ -171,10 +172,14 @@ async function cloudflareAccount(dir, wanted) {
   };
   let me = who();
   if (!me.loggedIn) {
-    if (!interactive) stop('Not signed in to Cloudflare. Run "npx wrangler login" (or set CLOUDFLARE_API_TOKEN), then run this again.');
     step('Signing in to Cloudflare');
     closePrompt();
-    wrangler(dir, ['login']);
+    if (interactive && !device) wrangler(dir, ['login']);
+    else {
+      // Prints a link that can be approved on any device, and waits for it.
+      console.log('Open the link below, check the code matches, and approve it. No API key needed.');
+      wrangler(dir, ['login', '--device', '--browser=false', '--scopes', 'account:read', 'user:read', 'workers_scripts:write', 'd1:write']);
+    }
     me = who();
     if (!me.loggedIn) stop('Cloudflare sign-in did not finish. Run this again.');
   }
@@ -203,7 +208,7 @@ async function main() {
   const { values: o } = parseArgs({
     options: {
       new: { type: 'string' }, repo: { type: 'string' }, name: { type: 'string' }, account: { type: 'string' },
-      private: { type: 'boolean' }, public: { type: 'boolean' }, local: { type: 'boolean' },
+      private: { type: 'boolean' }, public: { type: 'boolean' }, local: { type: 'boolean' }, device: { type: 'boolean' },
       'auto-deploy': { type: 'boolean' }, 'no-auto-deploy': { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' },
     },
@@ -212,6 +217,7 @@ async function main() {
   if (o.new && o.repo) stop('Use either --new or --repo, not both.');
   if (o.private && o.public) stop('Use either --private or --public, not both.');
   interactive = !o.yes && !!process.stdin.isTTY;
+  device = !!o.device;
 
   const [major, minor] = process.versions.node.split('.').map(Number);
   if (major < 22 || (major === 22 && minor < 19)) stop(`Node.js 22.19 or newer is needed (you have ${process.versions.node}). Get it from https://nodejs.org`);

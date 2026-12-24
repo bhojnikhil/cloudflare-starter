@@ -63,6 +63,7 @@ npx github:bhojnikhil/cloudflare-starter --repo owner/name --yes
 | `--private` / `--public` | who can see a new repository; default private |
 | `--auto-deploy` / `--no-auto-deploy` | deploy on every push |
 | `--account <id>` | which Cloudflare account, if you have several |
+| `--device` | sign in to Cloudflare with a link you can open on any device |
 | `--local` | only write the files; use no accounts |
 | `--yes` | don't ask questions; automatic deploys stay off unless requested |
 
@@ -84,12 +85,15 @@ in my app's own repository.
 The app I want: <describe it here>
 ```
 
-- **On your computer,** the assistant uses your own sign-ins. If one is
-  missing, it asks you to run `npx wrangler login` or `gh auth login`.
-- **In a cloud or phone session,** the command needs `CLOUDFLARE_API_TOKEN` set
-  in that environment, network access to `api.cloudflare.com`, and an empty
-  GitHub repository connected to the session. If you don't have those, use the button below,
-  then open a session on the repository it creates.
+It should prompt you for each step:
+
+1. **GitHub:** choose or create the repository.
+2. **Cloudflare:** open a sign-in link and tap Approve. No API key.
+3. In a cloud or phone session, you may also be asked to allow
+   `api.cloudflare.com` and `dash.cloudflare.com`.
+
+Everyone signs in to their own accounts. If your assistant can't reach
+Cloudflare, use the button below instead.
 
 Never paste a token into a chat.
 
@@ -142,8 +146,7 @@ stopped and won't create a second repository or database.
 
 | Message | What to do |
 |---|---|
-| Not signed in to Cloudflare | `npx wrangler login` |
-| Not signed in to GitHub | `gh auth login -s workflow` |
+| the Cloudflare sign-in link expired | run the command again for a new one |
 | already has an app called … | add `--name another-name` |
 | more than one Cloudflare account | add `--account <id>`; `npx wrangler whoami` lists them |
 | asks for a workers.dev subdomain | choose one; Cloudflare needs it once per account |

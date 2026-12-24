@@ -32,7 +32,8 @@ process.exit(1);`);
 if(a[0]==='install'){const d='node_modules/wrangler/bin';fs.mkdirSync(d,{recursive:true});fs.copyFileSync(B+'/bin/wrangler',d+'/wrangler.js');fs.writeFileSync('package-lock.json','{}');}
 if(a[0]==='run'&&fs.existsSync(B+'/faildeploy'))process.exit(1);`);
   tool('wrangler', `
-if(a[0]==='whoami'){console.log(JSON.stringify({loggedIn:true,accounts:JSON.parse(fs.existsSync(B+'/accounts')?fs.readFileSync(B+'/accounts','utf8'):'[{"id":"acc1","name":"Mine"}]')}));process.exit(0)}
+if(a[0]==='login'){console.log('LINK');fs.rmSync(B+'/signedout');process.exit(0)}
+if(a[0]==='whoami'){if(fs.existsSync(B+'/signedout')){console.log('{"loggedIn":false}');process.exit(1)}console.log(JSON.stringify({loggedIn:true,accounts:JSON.parse(fs.existsSync(B+'/accounts')?fs.readFileSync(B+'/accounts','utf8'):'[{"id":"acc1","name":"Mine"}]')}));process.exit(0)}
 if(a[0]==='deployments'){if(fs.existsSync(B+'/taken')){console.log('[]');process.exit(0)}console.error('Worker does not exist [code: 10007]');process.exit(1)}
 if(a[1]==='create'){const f='wrangler.jsonc';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/0{8}-[0-]+/,'11111111-2222-3333-4444-555555555555'));}`);
   const env = {
@@ -166,4 +167,13 @@ test('a cloud session gets steps it can follow, and nothing is created', (t) => 
   assert.equal(r.code, 1);
   assert.match(r.out, /isn't connected to friend\/phone[\s\S]*--repo friend\/phone/);
   assert.doesNotMatch(w.log(), /created/);
+});
+
+test('signed out of Cloudflare: it shows a sign-in link and carries on, with no API key', (t) => {
+  const w = world(t);
+  w.flag('signedout');
+  const r = w.run(['--new', 'link', '--yes']);
+  assert.equal(r.code, 0, r.out);
+  assert.match(w.log(), /wrangler login --device --browser=false --scopes account:read user:read workers_scripts:write d1:write/);
+  assert.match(r.out, /LINK/);
 });
