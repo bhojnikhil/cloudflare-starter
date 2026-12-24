@@ -87,8 +87,8 @@ The app I want: <describe it here>
 - **On your computer,** the assistant uses your own sign-ins. If one is
   missing, it asks you to run `npx wrangler login` or `gh auth login`.
 - **In a cloud or phone session,** the command needs `CLOUDFLARE_API_TOKEN` set
-  in that environment, network access to `api.cloudflare.com`, and permission
-  to create GitHub repositories. If you don't have those, use the button below,
+  in that environment, network access to `api.cloudflare.com`, and an empty
+  GitHub repository connected to the session. If you don't have those, use the button below,
   then open a session on the repository it creates.
 
 Never paste a token into a chat.

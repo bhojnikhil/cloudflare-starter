@@ -22,6 +22,19 @@ for them, and don't push branches or open pull requests to it. Instead:
 5. Work only in the new app's folder and repository from then on, and tell them
    the app is public until they turn on Cloudflare Access.
 
+**In a cloud session** (such as Claude Code on the web or a phone) `--new` can't
+work, because the session only reaches repositories connected to it. Instead:
+
+1. Create the app's repository (in Claude Code: `offer_new_repository`, or have
+   the person use https://github.com/new), left empty.
+2. Connect it to the session with push access (in Claude Code: `add_repo`).
+3. Check `CLOUDFLARE_API_TOKEN` is set (in Claude Code: `request_credential` for
+   `api.cloudflare.com`) and that `api.cloudflare.com` is reachable (in Claude
+   Code: `update_environment`).
+4. From an empty folder, run the tool with `--repo owner/name --yes`.
+
+If Cloudflare can't be reached, point the person to the button in the README.
+
 If a step fails, fix the cause and run the same command again: it continues
 where it stopped.
 

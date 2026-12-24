@@ -101,6 +101,13 @@ function githubUser(wantWorkflow) {
 function findRepo(slug) {
   const r = gh(['api', `repos/${slug}`], { check: false });
   if (r.ok) return JSON.parse(r.stdout);
+  if (/not enabled for this session/i.test(r.stderr + r.stdout)) {
+    stop(`This cloud session isn't connected to ${slug}. Nothing was created.
+1. Create ${slug} on GitHub if it doesn't exist: https://github.com/new
+2. Connect that repository to this session (in Claude Code: the add_repo tool, with push access).
+3. Run: ${RUN} --repo ${slug} --yes
+Step 3 also needs CLOUDFLARE_API_TOKEN set and network access to api.cloudflare.com.`);
+  }
   if (/404/.test(r.stderr + r.stdout)) return null;
   return stop(`Couldn't look up ${slug} on GitHub.\n${r.stderr.trim()}`);
 }

@@ -24,6 +24,7 @@ if(a[0]==='--version')process.exit(0);
 if(a.join(' ')==='api -i user'){console.log('HTTP/2.0 200 OK\\r\\nX-Oauth-Scopes: repo, workflow\\r\\n\\r\\n'+JSON.stringify({login:'friend',id:7}));process.exit(0)}
 const repo=(s)=>JSON.stringify({default_branch:'main',permissions:{push:!fs.existsSync(B+'/readonly')},full_name:s});
 if(a[1]==='user/repos'){const n=a[3].split('=')[1];fs.appendFileSync(B+'/log','created '+n+' '+a[5]+'\\n');cp.execFileSync('git',['init','-q','--bare','-b','main',B+'/hub/friend/'+n+'.git']);console.log(repo(n));process.exit(0)}
+if(a[0]==='api'&&fs.existsSync(B+'/cloud')){console.error('gh: GitHub access to this repository is not enabled for this session. (HTTP 403)');process.exit(1)}
 if(a[0]==='api'){const s=a[1].replace('repos/','');if(fs.existsSync(B+'/hub/'+s+'.git')){console.log(repo(s));process.exit(0)}console.error('gh: Not Found (HTTP 404)');process.exit(1)}
 if(a[0]==='secret'){fs.appendFileSync(B+'/log','secret '+a[2]+'='+fs.readFileSync(0,'utf8')+'\\n');process.exit(0)}
 process.exit(1);`);
@@ -156,4 +157,13 @@ test('it refuses the template itself, taken names, read-only repos and unclear a
   const r = w.run(['--new', 'shop', '--yes', '--account', 'b']);
   assert.match(r.out, /already has an app called "shop"/);
   assert.doesNotMatch(w.log(), /d1 create shop-db/);
+});
+
+test('a cloud session gets steps it can follow, and nothing is created', (t) => {
+  const w = world(t);
+  w.flag('cloud');
+  const r = w.run(['--new', 'phone', '--yes']);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /isn't connected to friend\/phone[\s\S]*--repo friend\/phone/);
+  assert.doesNotMatch(w.log(), /created/);
 });
