@@ -1,9 +1,11 @@
 {
   "name": "cloudflare-starter",
+  "version": "1.0.0",
   "private": true,
-  "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
-  },
-  "devDependencies": { "wrangler": "^4.177.0" }
+  "description": "Create and deploy a Cloudflare Worker + D1 app in your own accounts",
+  "type": "module",
+  "bin": { "cloudflare-starter": "bin/cli.js" },
+  "files": ["bin", "template", "workflows"],
+  "engines": { "node": ">=22.19.0" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
 }
