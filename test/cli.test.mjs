@@ -177,3 +177,15 @@ test('signed out of Cloudflare: it shows a sign-in link and carries on, with no 
   assert.match(w.log(), /wrangler login --device --browser=false --scopes account:read user:read workers_scripts:write d1:write/);
   assert.match(r.out, /LINK/);
 });
+
+test('without a token it ends with the steps to connect GitHub, and adds no workflow or secret', (t) => {
+  const w = world(t);
+  const r = w.run(['--new', 'plain', '--yes']);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /ONE STEP LEFT[\s\S]*view\/plain\/production\/settings[\s\S]*friend\/plain[\s\S]*npm run deploy[\s\S]*D1: Edit/);
+  assert.doesNotMatch(w.log(), /secret set/);
+  assert.ok(!w.pushed('plain').includes('.github/workflows/deploy.yml'));
+  const off = world(t).run(['--new', 'plain', '--no-auto-deploy', '--yes']);
+  assert.equal(off.code, 0, off.out);
+  assert.doesNotMatch(off.out, /ONE STEP LEFT/);
+});

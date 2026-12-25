@@ -15,12 +15,17 @@ for them, and don't push branches or open pull requests to it. Instead:
    npx -y github:bhojnikhil/cloudflare-starter --repo owner/name --yes
    ```
 
-   Add `--auto-deploy` only if `CLOUDFLARE_API_TOKEN` is already set in the
-   environment. `--help` lists every option.
+   Add `--no-auto-deploy` if they don't want automatic deploys. `--help` lists
+   every option.
 4. If a sign-in is needed, the tool prints a link and waits for the person to
    approve it. Run it in the background, read its output, and give them the
    link and code straight away. Never ask for a token or API key in the chat.
-5. Work only in the new app's folder and repository from then on, and tell them
+5. Unless they declined automatic deploys, the tool ends with steps for
+   connecting GitHub to Cloudflare. Only the person can do them, in their
+   browser. Give them the steps one at a time with the links. Then push a small
+   change and check that the commit's "Workers Builds" check passes. Setup isn't
+   finished until it does.
+6. Work only in the new app's folder and repository from then on, and tell them
    the app is public until they turn on Cloudflare Access.
 
 **In a cloud session** (such as Claude Code on the web or a phone) `--new` can't

@@ -13,10 +13,6 @@ const TEMPLATE = path.join(HERE, 'template');
 const STARTER = 'cloudflare-starter';
 const NO_DB = '00000000-0000-0000-0000-000000000000';
 const RUN = 'npx github:bhojnikhil/cloudflare-starter';
-const TOKEN_URL = 'https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys='
-  + encodeURIComponent(JSON.stringify([{ key: 'workers_scripts', type: 'edit' }, { key: 'd1', type: 'edit' }]))
-  + '&accountId=*&zoneId=all&name=' + encodeURIComponent('GitHub deploys');
-
 const HELP = `Create an app on your own Cloudflare and GitHub accounts.
 
   ${RUN}                      asks what it needs
@@ -29,8 +25,9 @@ Options
   --name <name>      Cloudflare app name (default: the repository name)
   --private          make the new repository private (default)
   --public           make the new repository public
-  --auto-deploy      deploy on every push; needs a Cloudflare API token
-  --no-auto-deploy   don't set that up
+  --auto-deploy      deploy on every push (the default): shows how to connect
+                     GitHub to Cloudflare, or uses CLOUDFLARE_API_TOKEN if set
+  --no-auto-deploy   leave that out
   --account <id>     Cloudflare account ID, if you have more than one
   --device           sign in to Cloudflare with a link you can open on any device
   --local            only write the files into a folder; touch no accounts
@@ -203,6 +200,24 @@ function assertNameFree(dir, name, env) {
   if (!/10007|10090|does not exist/i.test(r.stdout + r.stderr)) stop(`Couldn't check whether "${name}" is free on Cloudflare.\n${(r.stderr || r.stdout).trim()}`);
 }
 
+/** Cloudflare only lets the account owner connect a repository, in the browser. */
+const connectSteps = (account, worker, slug, branch) => `
+ONE STEP LEFT, so every push to ${branch} updates the app. No API key to copy.
+
+1. Open https://dash.cloudflare.com/${account}/workers/services/view/${worker}/production/settings
+   Under Builds, choose Connect, then GitHub, then ${slug}.
+   Not listed? Give Cloudflare access to it, then reload the page:
+   https://github.com/apps/cloudflare-workers-and-pages/installations/new
+2. Set these and save:
+     Production branch   ${branch}
+     Build command       (empty)
+     Deploy command      npm run deploy
+     API token           Create new token
+3. Open https://dash.cloudflare.com/profile/api-tokens and edit the new build token.
+   In its account permissions, tick D1: Edit if it isn't ticked, and save.
+4. Push any change to ${branch}. The result shows next to the commit on GitHub.
+`;
+
 // ------------------------------------------------------------ main
 async function main() {
   const { values: o } = parseArgs({
@@ -254,12 +269,13 @@ async function main() {
 
   let isPrivate = !o.public;
   if (fresh && interactive && !o.public && !o.private) isPrivate = await yes('Keep the new repository private?', true);
-  let auto = o['auto-deploy'] && !o['no-auto-deploy'];
-  if (o['auto-deploy'] === undefined && !o['no-auto-deploy'] && interactive) auto = await yes('Deploy automatically on every push to GitHub?', true);
-  if (auto && !interactive && !process.env.CLOUDFLARE_API_TOKEN) stop('--auto-deploy without questions needs CLOUDFLARE_API_TOKEN in the environment.');
+  let auto = !o['no-auto-deploy'];
+  if (auto && !o['auto-deploy'] && interactive) auto = await yes('Deploy automatically on every push to GitHub?', true);
+  // With a token (for scripts) GitHub deploys. Otherwise Cloudflare does, once the person connects the repository.
+  const deployToken = auto && o['auto-deploy'] ? process.env.CLOUDFLARE_API_TOKEN : undefined;
 
   // --- GitHub repository and folder
-  const user = githubUser(auto);
+  const user = githubUser(!!deployToken);
   const slug = existing || (fresh.includes('/') ? fresh : `${user.login}/${fresh}`);
   const resuming = fs.existsSync(dir);
   if (resuming && originSlug(dir)?.toLowerCase() !== slug.toLowerCase()) stop(`The folder ${dir} already exists and isn't ${slug}. Run this from another folder.`);
@@ -313,17 +329,9 @@ async function main() {
   run('npm', ['run', 'deploy'], { cwd: dir, env });
 
   // --- deploy on push
-  if (auto) {
-    let token = process.env.CLOUDFLARE_API_TOKEN;
-    if (token) {
-      step('Saving the deploy token in GitHub');
-      gh(['secret', 'set', 'CLOUDFLARE_API_TOKEN', '--repo', slug], { input: token });
-    } else {
-      step('Automatic deploys need a Cloudflare API token');
-      console.log(`Open this link. Workers Scripts: Edit and D1: Edit should be filled in.\nLimit it to one account, create the token, copy it, and paste it below.\n\n${TOKEN_URL}\n`);
-      run('gh', ['secret', 'set', 'CLOUDFLARE_API_TOKEN', '--repo', slug]);
-    }
-    token = undefined;
+  if (deployToken) {
+    step('Saving the deploy token in GitHub');
+    gh(['secret', 'set', 'CLOUDFLARE_API_TOKEN', '--repo', slug], { input: deployToken });
     gh(['secret', 'set', 'CLOUDFLARE_ACCOUNT_ID', '--repo', slug], { input: account });
     const file = path.join(dir, '.github/workflows/deploy.yml');
     if (!fs.existsSync(file)) {
@@ -347,10 +355,11 @@ Done.
   Code     https://github.com/${slug}
   Folder   ${dir}
   App      the workers.dev address printed above
-  Updates  ${auto ? `push to ${branch}` : 'npm run deploy'}
+  Updates  ${deployToken ? `push to ${branch}` : 'npm run deploy'}
 
 The app is PUBLIC. To make it private: https://dash.cloudflare.com
 → Workers & Pages → ${worker} → Domains → turn on Cloudflare Access.`);
+  if (auto && !deployToken) console.log(connectSteps(account, worker, slug, branch));
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
